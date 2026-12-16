@@ -26,27 +26,11 @@ jobs:
       github.event_name == 'pull_request' || github.event_name == 'pull_request_review' ||
       (github.event.issue.pull_request && (contains(github.event.comment.body, 'perspica:data') || contains(github.event.comment.body, '/quiz')))
     runs-on: ubuntu-latest
-    timeout-minutes: 25
+    timeout-minutes: 10
     steps:
-      # Testing branch fork-events: action.yml's steps, with perspica built from that branch.
-      - uses: actions/checkout@v7
-        if: >-
-          (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository) ||
-          github.event_name == 'pull_request_target' || github.event_name == 'workflow_run'
+      # Installs perspica 0.6.0 and updates the check. It reads the pull request's code but never runs it.
+      - uses: sshah03/perspica@v0.6.0
         with:
-          ref: ${{ github.event.pull_request.base.sha }}
-          fetch-depth: 0
-      - id: v
-        run: echo "sha=$(git ls-remote https://github.com/sshah03/perspica refs/heads/fork-events | cut -f1)" >> "$GITHUB_OUTPUT"
-      - id: cache
-        uses: actions/cache@v4
-        with:
-          path: ~/.local/bin/perspica
-          key: perspica-${{ steps.v.outputs.sha }}
-      - if: steps.cache.outputs.cache-hit != 'true'
-        run: cargo install --locked --git https://github.com/sshah03/perspica --rev ${{ steps.v.outputs.sha }} perspica --root ~/.local
-      - run: ~/.local/bin/perspica --version && ~/.local/bin/perspica github action
-        env:
-          GITHUB_TOKEN: ${{ github.token }}
-          GH_TOKEN: ${{ github.token }}
-          PERSPICA_REQUIRE_AUTHOR_QUIZ: "false"
+          # "true": the check waits until the pull request's author has answered every question in
+          # perspica's quiz right. They can retake it. Make the check required to block merging until then.
+          require-author-quiz: "false"
