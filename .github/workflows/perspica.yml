@@ -1,13 +1,12 @@
 # perspica: a summary check on every pull request, and the reviewer quiz when an author asks for one.
-# Written by `perspica github init`.
+# Written by `perspica github init`, with perspica-fork.yml.
 name: perspica
 on:
-  pull_request_target:
+  pull_request:
     types: [opened, synchronize, reopened]
   issue_comment:
     types: [created, edited]
-  # Reviewers can answer the quiz as they approve. On a PR from a fork this event can't write, so those
-  # answers are graded on the next event instead.
+  # Reviewers can answer the quiz as they approve.
   pull_request_review:
     types: [submitted]
 permissions:
@@ -24,14 +23,30 @@ jobs:
   update:
     # Comments only matter on pull requests: perspica's own, and quiz answers.
     if: >-
-      github.event_name == 'pull_request_target' || github.event_name == 'pull_request_review' ||
+      github.event_name == 'pull_request' || github.event_name == 'pull_request_review' ||
       (github.event.issue.pull_request && (contains(github.event.comment.body, 'perspica:data') || contains(github.event.comment.body, '/quiz')))
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 25
     steps:
-      # Installs perspica 0.5.1 and updates the check. It reads the pull request's code but never runs it.
-      - uses: sshah03/perspica@v0.5.1
+      # Testing branch fork-events: action.yml's steps, with perspica built from that branch.
+      - uses: actions/checkout@v7
+        if: >-
+          (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository) ||
+          github.event_name == 'pull_request_target' || github.event_name == 'workflow_run'
         with:
-          # "true": the check waits until the pull request's author has answered every question in
-          # perspica's quiz right. They can retake it. Make the check required to block merging until then.
-          require-author-quiz: "false"
+          ref: ${{ github.event.pull_request.base.sha }}
+          fetch-depth: 0
+      - id: v
+        run: echo "sha=$(git ls-remote https://github.com/sshah03/perspica refs/heads/fork-events | cut -f1)" >> "$GITHUB_OUTPUT"
+      - id: cache
+        uses: actions/cache@v4
+        with:
+          path: ~/.local/bin/perspica
+          key: perspica-${{ steps.v.outputs.sha }}
+      - if: steps.cache.outputs.cache-hit != 'true'
+        run: cargo install --locked --git https://github.com/sshah03/perspica --rev ${{ steps.v.outputs.sha }} perspica --root ~/.local
+      - run: ~/.local/bin/perspica --version && ~/.local/bin/perspica github action
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          GH_TOKEN: ${{ github.token }}
+          PERSPICA_REQUIRE_AUTHOR_QUIZ: "false"
