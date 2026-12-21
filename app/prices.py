@@ -1,6 +1,10 @@
-def total(items):
-    return sum(i["price"] * i["qty"] for i in items)
+def discounted(price, discount):
+    return round(price * (1 - discount), 2)
 
 
-def with_tax(items, rate):
-    return total(items) * (1 + rate)
+def total(items, discount):
+    return sum(discounted(i["price"], discount) * i["qty"] for i in items)
+
+
+def with_tax(items, rate, discount=0):
+    return total(items, discount) * (1 + rate)
