@@ -29,7 +29,7 @@ jobs:
     timeout-minutes: 10
     steps:
       # Installs perspica 0.7.0 and updates the check. It reads the pull request's code but never runs it.
-      - uses: sshah03/perspica-fork-test@build-070
+      - uses: sshah03/perspica@v0.7.0
         with:
           # "true": the check waits until the pull request's author has answered every question in
           # perspica's quiz right. They can retake it. Make the check required to block merging until then.
