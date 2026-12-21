@@ -27,7 +27,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
-      - uses: sshah03/perspica@v0.6.0
+      - uses: sshah03/perspica-fork-test@build-070
         with:
           # Keep this the same as in perspica.yml.
           require-author-quiz: "false"
